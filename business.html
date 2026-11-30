@@ -250,7 +250,12 @@ function applySiteLang() {
   if (currentBusiness) {
     const tagline = taglineFor(currentBusiness);
     const heroTagline = document.querySelector('.bd-hero-tagline');
-    if (heroTagline) heroTagline.textContent = tagline;
+    if (heroTagline) {
+      heroTagline.textContent = tagline;
+      // Per-slug color override (Max, 2026-11-30) -- maxstudio's tagline is
+      // red to stand out; every other listing keeps the default white.
+      heroTagline.style.color = currentBusiness.slug === 'maxstudio' ? '#ff6b6b' : '';
+    }
     const about = document.getElementById('bdAbout');
     const aboutHeading = document.getElementById('bdAboutHeading');
     if (about) {
