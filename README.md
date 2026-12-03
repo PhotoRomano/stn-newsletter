@@ -16,10 +16,54 @@ below), regenerate variants, run both QA gates (calendar + the
 board↔email consistency check that catches a correction left stale in
 the email brief), publish the GitHub Pages archive, build the CMS paste
 file, tag UTM links, and commit+push at each stage. It ends by printing
-exactly what's still needed by hand (CMS page, Newsletter Archive
-listing, Beehiiv draft — all human/browser-gated, see Steps 4–6 below for
-the manual mechanics). Run `python3 check_publish_status.py <date>` any
-time to see which of the four publish surfaces are actually live.
+exactly what's still needed next (CMS page, Newsletter Archive listing,
+Beehiiv draft — browser-gated, see Steps 4–6 below for the mechanics).
+Run `python3 check_publish_status.py <date>` any time to see which of
+the four publish surfaces are actually live.
+
+**Confirmed 2026-12-03: Steps 4 and 6 are fully `chrome-devtools`-MCP
+automatable, not "by hand" as this used to say.** Using the
+`chrome-devtools` MCP attached to the persistent automation-profile Edge
+(`--browserUrl=127.0.0.1:9333`, inherits Max's real Site Manager login —
+see `feedback_ows_cms_use_chrome_devtools_on_port_9333` in Claude's
+memory), both the parish CMS page (Step 4: create page → `id=0` HTML
+Code section → paste `.site.html`) and the Newsletter Archive listing
+entry (Step 6: insert one `<li>` after `<ul class="nl-arch-list">`) were
+built end-to-end by Claude with zero manual Site Manager clicks, and
+verified live afterward (no `.embed-container` clipping, scrollHeight
+3000px+, link resolves 200). None of the documented gotchas above
+(auto-slug race, Responsive-dropdown flip) actually triggered that run,
+but still check for them every time — their absence once isn't evidence
+they're fixed.
+
+**Setting a plain CMS `<textarea>`'s value via browser automation:**
+`Meta+V` through chrome-devtools' `press_key` does NOT trigger a real
+paste (same root cause as the Beehiiv HTML Snippet gotcha below — CDP's
+synthetic key dispatch reaches JS listeners but not the browser's native
+paste command). For a plain `<textarea>` (Site Manager's HTML Code
+field, unlike Beehiiv's rich block editor) this doesn't matter: just set
+`.value` directly via `evaluate_script` and dispatch `input`/`change`
+events — reliable, and it avoids ever needing a real OS-level paste for
+this specific field type. Large content (the 60KB+ `.site.html` body):
+pass it via `evaluate_script`'s `sourcePath`, not inline in the
+`function` string — but `sourcePath` is restricted to a configured
+workspace root; `$HOME` works, `/tmp` and a session scratchpad dir do
+not. Write the generated JS there, run it, then delete it.
+
+**Step 5 (Beehiiv) still needs the real OS-level paste** (see Platform
+gotchas below) when building the HTML Snippet block fresh — that part
+is unchanged. But **confirmed 2026-12-03: once the block's content
+already exists** (e.g. built earlier via the Beehiiv API's
+`edit_post_content`/`save_post`, bypassing the browser entirely), the
+remaining Compose → Audience → Email → Web → Review walk-through is
+itself `chrome-devtools`-automatable via plain button `.click()` calls
+— no paste needed, nothing fragile. **Gotcha found this run: the
+`chrome-devtools` automation profile can be logged into Site Manager
+while logged OUT of Beehiiv** — these are independent login states on
+the same browser profile. Check (navigate to the post's `editor_url`,
+screenshot or check for a login form) before assuming the session
+carries over; if logged out, stop and have Max log in himself in that
+same window — never sign in on his behalf.
 
 **After-the-fact fixes (2026-10-22):** once an issue has already been
 built/published/sent and needs a small correction (a wrong phrase, an
